@@ -197,7 +197,14 @@ def main() -> int:
             time.sleep(args.tick_sec)
     finally:
         print("Flushing Kafka producer...")
-        producer.flush(5)
+        remaining = producer.flush(5)
+        if remaining > 0:
+            print(
+                f"ERROR: {remaining} message(s) NOT delivered to Kafka. "
+                "Check network/hotspot access to port 9093.",
+                file=sys.stderr,
+            )
+            return 1
 
     return 0
 
