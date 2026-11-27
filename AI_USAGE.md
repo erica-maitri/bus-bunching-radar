@@ -5,4 +5,5 @@ This file records AI-assisted artifacts generated during **Configure 2026** and 
 | Step | Artifact / File | What AI Generated | How Verified |
 | :--- | :--- | :--- | :--- |
 | Pre-0 | `.gitignore`, `.env.example`, `AI_USAGE.md` | Secret-safe repo scaffolding and env template | Pending user check |
-| Step 0 | `docs/PLAN.md` | Topic JSON schemas, 2x8 bus network, Condense pipeline stages, 5-min demo script, Mermaid diagram, simulation scope | Pending user review |
+| Step 0 | `docs/PLAN.md` | Topic JSON schemas, 2x8 bus network, Condense pipeline stages, 5-min demo script, Mermaid diagram, simulation scope | Reviewed in planning phase |
+| Step 2 | `requirements.txt`, `src/common/kafka_config.py`, `src/generator/network.py`, `src/generator/test_connectivity.py`, `src/generator/run_generator.py` | Env-based Kafka config, 2x8 synthetic bus network, connectivity check, and `--inject-jam` telemetry generator | Verified `test_connectivity.py` (2 brokers online, all 8 `zuban-kesari_*` topics OK) and live smoke run to Kafka |
