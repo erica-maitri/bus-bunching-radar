@@ -1,6 +1,6 @@
 # Bus Bunching Radar
 
-Real-time **bus bunching detection and human-in-the-loop control-room dispatcher assistant** built on **Zeliot Condense** (Managed Kafka + 3 Vapr Python `TRANSFORM` applications).
+Real-time **bus bunching detection and human-in-the-loop control-room dispatcher assistant** built on **Zeliot Condense** (Managed Kafka + 4 Vapr Python connectors: **1 Input Connector + 3 Transform Apps**).
 
 > **Simulated data. Recommendations only.** All telemetry is synthetic (`2 routes × 8 stops, 8 buses`). The system only surfaces advisory hold recommendations to a human dispatcher and never controls real buses or traffic signals.
 
@@ -94,25 +94,40 @@ Copy `.env.example` to `.env` and populate your cluster values locally:
 
 ## 5. How to Run & Reproduce the Demo
 
-1. **Verify Kafka connectivity & all 9 topics:**
+### Mode A — 100% Condense Pipeline (Recommended: 4/10 Connectors)
+All ingestion, cleaning, headway calculation, enrichment, and routing run on **Zeliot Condense**:
+1. Ensure all **4 Condense connectors** are **`● Running`** in `Pipelines`:
+   - `bus-telemetry-simulator` (`INPUT_CONNECTOR`, set `INJECT_JAM=true`, `JAM_AFTER_SEC=20` for demo jam or `false` for baseline)
+   - `bus-clean-and-map` (`TRANSFORM`)
+   - `bus-headway-detector` (`TRANSFORM`)
+   - `bus-enrich-score-route` (`TRANSFORM`)
+2. Verify Kafka connectivity & all 9 topics locally:
    ```powershell
    .\.venv\Scripts\python src\generator\test_connectivity.py
    ```
-2. **Start the Flask + SSE Control-Room Dashboard (Terminal 1):**
+3. Start the Flask + SSE Control-Room Dashboard locally:
    ```powershell
    .\.venv\Scripts\python src\dashboard\app.py
    ```
-   Open `http://127.0.0.1:5000`.
-3. **Start the Synthetic Telemetry Generator with Jam Injection (Terminal 2):**
+   Open `http://127.0.0.1:5000` in your browser.
+
+### Mode B — Local Generator Fallback (`--inject-jam`)
+If you pause `bus-telemetry-simulator` on Condense (`Stop`/remove deployment) and want interactive CLI control from your laptop:
+1. Keep the 3 Condense `TRANSFORM` apps running.
+2. Start the dashboard (`Terminal 1`):
+   ```powershell
+   .\.venv\Scripts\python src\dashboard\app.py
+   ```
+3. Start the local synthetic telemetry generator (`Terminal 2`):
    ```powershell
    .\.venv\Scripts\python src\generator\run_generator.py --inject-jam
    ```
-4. **Observe End-to-End Flow (~2 minutes):**
+4. **Observe End-to-End Flow (~2–3 minutes):**
    - Initially all 8 buses (`B11–B14`, `B21–B24`) cruise at ~24 km/h (`~300s` scheduled headway).
-   - `--inject-jam` slows lead bus `B13` at `R1-S3 (City Hall)` and increases boarding load while trailing `B14` speeds ahead.
-   - Within ~2 minutes, App 2 detects headway compression `< 40%` of `300s` (`< 120s`) and emits to `zuban-kesari_bunching_alerts`.
-   - App 3 joins `load_raw` + `traffic_events`, computes severity (`CRITICAL`), heuristic hold duration, and Osuna-Newell wait reduction, and routes to `zuban-kesari_alerts_enriched`, `zuban-kesari_eta_display`, and `zuban-kesari_metrics`.
-   - The dashboard highlights bunched buses in red and displays the hold recommendation + digital-twin counterfactual recovery curve.
+   - Jam injection slows lead bus `B13` at `R1-S3 (City Hall)` and increases boarding load while trailing `B14` speeds ahead.
+   - App 2 (`bus-headway-detector`) detects headway compression `< 40%` of `300s` (`< 120s`) and emits to `zuban-kesari_bunching_alerts`.
+   - App 3 (`bus-enrich-score-route`) joins `load_raw` + `traffic_events`, computes severity (`CRITICAL`), heuristic hold duration, and modeled Osuna-Newell wait reduction, and routes to `zuban-kesari_alerts_enriched`, `zuban-kesari_eta_display`, and `zuban-kesari_metrics`.
+   - The dashboard highlights bunched buses in red and displays the hold recommendation, `E2E` latency (ms), and modeled digital-twin counterfactual recovery curve.
 
 ### Offline UI Preview & Unit Tests
 ```powershell

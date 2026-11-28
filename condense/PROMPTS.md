@@ -1,6 +1,12 @@
 # Condense Pipeline Prompts & Configuration Reference
 
-All core stream processing runs on **Zeliot Condense** (`Zuban kesari` workspace) using **3 deployed Python `TRANSFORM` applications** connected directly to Kafka (`SASL_PLAINTEXT` + `SCRAM-SHA-512`, 3/10 connector limit used).
+All core stream ingestion and processing runs on **Zeliot Condense** (`Zuban kesari` workspace) using **4 deployed Python connectors** (**1 Input Connector + 3 Transform Apps**, `4/10` connector limit used), connected directly to Kafka (`SASL_PLAINTEXT` + `SCRAM-SHA-512`).
+
+---
+
+## Input Connector — `Bus Telemetry Simulator` (`v1.0`, Input Connector)
+- **Outputs:** `zuban-kesari_gps_raw`, `zuban-kesari_load_raw`, `zuban-kesari_traffic_events`
+- **Function:** Simulates 8 buses across 2 circular 8-stop routes (`R1`, `R2`), seeding `seq` from `int(time.time())`, with `INJECT_JAM` (`true`/`false`) + `JAM_AFTER_SEC` (`20`) to trigger `TE-JAM-R1S3` and bunching directly on Condense (`59` hermetic unit tests passed).
 
 ---
 
