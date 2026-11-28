@@ -332,6 +332,7 @@
     <div class="status-group">
       <span id="mode-pill" class="pill"><span class="pulse-dot"></span>CONNECTING</span>
       <span id="last-ts" class="pill">--</span>
+      <span id="e2e-lat" class="pill">E2E: --</span>
     </div>
     <div class="actions">
       <button id="jam-btn" class="btn-jam" style="display:none" onclick="toggleDemoJam()">Inject Traffic Jam (R1-S3)</button>
@@ -403,7 +404,7 @@
 
       <div class="panel">
         <div class="panel-head">
-          <span>Digital-Twin Counterfactual (10m)</span>
+          <span>Digital-Twin Counterfactual (10m · Modeled)</span>
           <span id="twin-badge" class="pill" style="padding:2px 8px; color:var(--emerald)">Steady</span>
         </div>
         <div class="twin-body">
@@ -564,8 +565,10 @@
       feed.innerHTML = alerts.slice(0, 6).map((al) => {
         const ack = acked[al.alert_id];
         const waitInfo = (al.wait_before_sec && al.wait_after_sec)
-          ? `Wait ${al.wait_before_sec}s→${al.wait_after_sec}s (-${al.est_wait_reduction_pct}%)`
-          : `Wait -${al.est_wait_reduction_pct}%`;
+          ? `Modeled wait ${al.wait_before_sec}s→${al.wait_after_sec}s (-${al.est_wait_reduction_pct}%)`
+          : `Modeled wait -${al.est_wait_reduction_pct}%`;
+        const latTag = (al.e2e_latency_ms !== undefined && al.e2e_latency_ms !== null)
+          ? `<span>E2E ${al.e2e_latency_ms}ms</span>` : "";
         const paxSaved = al.net_pax_min_saved !== undefined ? `+${al.net_pax_min_saved} pax-min` : "";
         const ttc = al.time_to_bunch_sec ? `τ=${al.time_to_bunch_sec}s` : "";
         return `
@@ -580,6 +583,7 @@
               <span>H=${Math.round(al.actual_hw_sec ?? 0)}s (${Math.round((al.hw_ratio ?? 0) * 100)}%)</span>
               <span>Load ${al.lead_bus_id}:${al.lead_load_pct}% / ${al.trailing_bus_id}:${al.trailing_load_pct}%</span>
               <span>${waitInfo}</span>
+              ${latTag}
               ${paxSaved ? `<span style="color:var(--emerald)">${paxSaved}</span>` : ""}
               ${ttc ? `<span style="color:var(--amber)">${ttc}</span>` : ""}
             </div>
@@ -695,6 +699,10 @@
         pill.className = state.connected ? "pill live" : "pill";
       }
       document.getElementById("last-ts").textContent = state.last_event_ts || "--";
+      document.getElementById("e2e-lat").textContent =
+        (state.e2e_latency_ms !== null && state.e2e_latency_ms !== undefined)
+          ? `E2E: ${state.e2e_latency_ms}ms`
+          : "E2E: --";
       updateMap(state);
       updateSpacing(state);
       updateKPIs(state);

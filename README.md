@@ -15,6 +15,10 @@ Real-time **bus bunching detection and human-in-the-loop control-room dispatcher
 
 ## 2. Architecture Diagram
 
+![Bus Bunching Radar Architecture](docs/architecture.png)
+
+*(Source diagram: [docs/architecture.svg](docs/architecture.svg))*
+
 ```mermaid
 flowchart LR
   Gen["Local Synthetic Telemetry Generator (--inject-jam)"] --> GPS["zuban-kesari_gps_raw"]
@@ -125,7 +129,7 @@ Copy `.env.example` to `.env` and populate your cluster values locally:
 ## 6. Assumptions & Limitations
 
 - **In-memory state resets on restart:** Condense Apps 1–3 keep sequence deduplication, stop arrivals, load cache, and headway state in memory (`dict`s). If a Condense container restarts, state is re-learned from subsequent events.
-- **Osuna-Newell wait-time assumption:** `avg_wait_sec = (avg_hw / 2) * (1 + CV^2)` and `est_wait_reduction_pct` assume uniform random passenger arrivals (typical of high-frequency `<= 5 min` corridors) and equally spaced post-hold headways (`CV -> 0`).
+- **Osuna-Newell wait-time assumption (modeled, not field-measured):** `avg_wait_sec = (avg_hw / 2) * (1 + CV^2)`, `est_wait_reduction_pct`, and the 10-minute Digital-Twin counterfactual curve are **modeled analytical estimates** assuming uniform random passenger arrivals on high-frequency (`<= 5 min`) corridors and idealized post-hold equalization (`CV -> 0`), not real-world empirical wait measurements.
 - **Heuristic hold sizing:** `hold_sec` in Condense App 3 (`clamp(0.5 * (H0 - H_actual), 60, 240)`) is a fast real-time heuristic for advisory display.
 - **Synthetic corridor:** Coordinates represent two stylized 8-stop loops in Bengaluru; no live transit agency AVL/GTFS-RT feed is connected.
 

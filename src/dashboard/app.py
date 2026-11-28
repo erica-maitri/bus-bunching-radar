@@ -41,6 +41,7 @@ _STATE: dict[str, Any] = {
     "mode": "kafka",
     "connected": False,
     "last_event_ts": None,
+    "e2e_latency_ms": None,
     "buses": {},          # bus_id -> latest position + load
     "alerts": deque(maxlen=30),
     "acked": {},          # alert_id -> status
@@ -62,6 +63,7 @@ def _snapshot() -> dict[str, Any]:
             "connected": _STATE["connected"],
             "demo_jam_active": _DEMO_JAM_ACTIVE,
             "last_event_ts": _STATE["last_event_ts"],
+            "e2e_latency_ms": _STATE["e2e_latency_ms"],
             "routes": ROUTES,
             "buses": dict(_STATE["buses"]),
             "alerts": list(_STATE["alerts"]),
@@ -72,9 +74,22 @@ def _snapshot() -> dict[str, Any]:
         }
 
 
+def _compute_latency_ms(ts_str: str | None) -> int | None:
+    if not ts_str:
+        return None
+    try:
+        ev_epoch = datetime.fromisoformat(str(ts_str).replace("Z", "+00:00")).timestamp()
+        return max(0, int(round((time.time() - ev_epoch) * 1000.0)))
+    except ValueError:
+        return None
+
+
 def _apply_record(suffix: str, data: dict[str, Any]) -> None:
     with _STATE_LOCK:
         _STATE["last_event_ts"] = data.get("ts") or _utc_now()
+        lat_ms = _compute_latency_ms(data.get("ts"))
+        if lat_ms is not None and lat_ms < 600_000:
+            _STATE["e2e_latency_ms"] = lat_ms
         _STATE["connected"] = True
 
         if suffix == "positions_clean":
@@ -106,7 +121,12 @@ def _apply_record(suffix: str, data: dict[str, Any]) -> None:
         elif suffix in ("bunching_alerts", "alerts_enriched"):
             # Only surface enriched alerts with recommendations on the control-room feed
             if data.get("recommended_action"):
-                _STATE["alerts"].appendleft(data)
+                enriched_copy = dict(data)
+                if "e2e_latency_ms" not in enriched_copy:
+                    al_lat = _compute_latency_ms(data.get("ts"))
+                    if al_lat is not None and al_lat < 600_000:
+                        enriched_copy["e2e_latency_ms"] = al_lat
+                _STATE["alerts"].appendleft(enriched_copy)
 
         elif suffix == "eta_display":
             stop_id = data.get("stop_id")

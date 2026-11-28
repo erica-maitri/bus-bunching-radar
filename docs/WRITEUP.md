@@ -31,7 +31,7 @@ All core stream ingestion, cleaning, stateful headway calculation, enrichment, a
 
 ## 6. Limitations
 - **In-memory state resets on restart:** All per-route state (last `seq`, stop arrivals, load cache, headway history) lives in container memory and resets if a Condense pod restarts.
-- **Wait-time modeling assumptions:** Osuna-Newell wait reduction assumes random (Poisson) passenger arrivals at stops and idealized post-hold equalization (`CV -> 0`).
+- **Wait-time modeling assumptions (modeled, not measured):** `est_wait_reduction_pct` (Osuna-Newell) and the 10-minute Digital-Twin counterfactual curves are **modeled estimates** assuming random (Poisson) passenger arrivals and idealized post-hold equalization (`CV -> 0`), not real-world field measurements.
 - **Heuristic hold & synthetic physics:** Condense App 3 uses a bounded heuristic (`clamp(0.5 * (H0 - H_actual), 60, 240)`); telemetry is synthetic with linear stop-to-stop interpolation rather than real road-network routing or GTFS-RT feeds.
 - **No persistence:** Historical alerts and KPIs are streamed in memory without a long-term time-series database.
 
