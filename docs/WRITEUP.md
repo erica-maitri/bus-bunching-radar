@@ -11,13 +11,14 @@ On high-frequency urban bus corridors (5-minute scheduled headway), a small inte
 - **Safety guardrail:** Strictly advisory — never controls vehicles or traffic signals.
 
 ## 3. How We Used Zeliot Condense
-All core stream ingestion, cleaning, stateful headway calculation, enrichment, and multi-topic routing run inside **Zeliot Condense** (`Zuban kesari` workspace) using **4 Vapr-built Python connectors** (**1 Input Connector + 3 Transform Apps**, well under the 10-connector workspace limit), wired over Condense-managed Kafka (`SASL_PLAINTEXT`, `SCRAM-SHA-512`, `zuban-kesari_*` prefixes):
+All core stream ingestion, cleaning, stateful headway calculation, enrichment, routing, and audit sinking run inside **Zeliot Condense** (`Zuban kesari` workspace) using **5 Vapr-built Python connectors** (**1 Input Connector + 3 Transform Apps + 1 Output Connector**, well under the 10-connector workspace limit), wired over Condense-managed Kafka (`SASL_PLAINTEXT`, `SCRAM-SHA-512`, `zuban-kesari_*` prefixes):
 
 0. **`bus-telemetry-simulator` (`v1.0`, Input Connector):** Runs synthetic 8-bus telemetry across 2 circular corridors directly inside Condense, emitting `zuban-kesari_gps_raw`, `zuban-kesari_load_raw`, and configurable `INJECT_JAM` slowdowns to `zuban-kesari_traffic_events` (with a local CLI fallback in `src/generator/run_generator.py`).
 
 1. **`bus-clean-and-map` (`v1.1`):** Consumes `zuban-kesari_gps_raw`, drops out-of-bounds/invalid pings, deduplicates per-bus `seq`, maps `(lat, lon)` to the nearest stop and `next_stop_id` on the 8-stop `R1`/`R2` corridors, and writes to `zuban-kesari_positions_clean`.
 2. **`bus-headway-detector` (`v1.3`):** Consumes `zuban-kesari_positions_clean`, maintains in-memory per-route stop arrival state and `route_pos_pct * LOOP_LENGTH_M / 100` loop positions, computes `actual_hw_sec`, `hw_ratio`, and `gap_ahead_sec`, writes every update to `zuban-kesari_headway`, and emits cooldown-gated (`90s`) alerts to `zuban-kesari_bunching_alerts` when `hw_ratio < 0.40` or `gap_ahead_sec > 480s`.
 3. **`bus-enrich-score-route` (`v1.0`):** Consumes `zuban-kesari_bunching_alerts`, `headway`, `positions_clean`, `load_raw`, and `traffic_events`; joins live load and active traffic delays; computes severity (`WARN`/`HIGH`/`CRITICAL`), heuristic `hold_sec`, and Osuna-Newell `est_wait_reduction_pct`; and routes outputs (throttled to `2s` per route for ETA/metrics) to `zuban-kesari_alerts_enriched`, `zuban-kesari_eta_display`, and `zuban-kesari_metrics` without writing back to `bunching_alerts`.
+4. **`bus-alert-audit-sink` (`v1.0`, Output Connector):** Consumes `zuban-kesari_alerts_enriched` and `zuban-kesari_metrics` (`zuban-kesari_app5_audit`), persists structured JSONL alert audit records, maintains a 200-alert ring buffer + latest KPI summary, and exposes `GET /health`, `/history`, and `/summary`.
 
 ## 4. Tech Stack
 - **Streaming Platform:** Zeliot Condense (Applications + Vapr AI + Managed Apache Kafka with `SASL_PLAINTEXT` / `SCRAM-SHA-512`)

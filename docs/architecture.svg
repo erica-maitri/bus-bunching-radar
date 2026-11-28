@@ -31,7 +31,7 @@
 
   <!-- Condense Box -->
   <rect x="285" y="95" width="690" height="445" rx="14" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
-  <text x="308" y="125" fill="#38bdf8" font-size="14" font-weight="700">ZELIOT CONDENSE (Managed Kafka SASL_PLAINTEXT / SCRAM-SHA-512 + 1 Input + 3 Transforms)</text>
+  <text x="308" y="125" fill="#38bdf8" font-size="14" font-weight="700">ZELIOT CONDENSE (Managed Kafka SASL_PLAINTEXT / SCRAM-SHA-512 + 1 Input + 3 Transforms + 1 Output)</text>
 
   <!-- App 1 -->
   <rect x="310" y="150" width="195" height="120" rx="10" fill="#1e293b" stroke="#38bdf8"/>
@@ -75,8 +75,8 @@
   <text x="760" y="411" fill="#6ee7b7" font-size="11" font-weight="700">zuban-kesari_metrics</text>
   <text x="760" y="428" fill="#94a3b8" font-size="10">Headway CV, bunched pairs, E[W]</text>
 
-  <text x="328" y="472" fill="#94a3b8" font-size="11">Intermediate topics: zuban-kesari_positions_clean  |  zuban-kesari_headway  |  zuban-kesari_bunching_alerts</text>
-  <text x="328" y="494" fill="#64748b" font-size="10">Workspace limit: 4 of 10 max connectors used (1 Input + 3 Transforms)  |  All consumer groups prefixed zuban-kesari_*</text>
+  <text x="328" y="472" fill="#94a3b8" font-size="11">Intermediate: positions_clean | headway | bunching_alerts  •  Output Sink: bus-alert-audit-sink (JSONL + /history)</text>
+  <text x="328" y="494" fill="#64748b" font-size="10">Workspace limit: 5 of 10 max connectors used (1 Input + 3 Transforms + 1 Output)  |  All groups prefixed zuban-kesari_*</text>
 
   <!-- Dispatcher App -->
   <rect x="1010" y="125" width="235" height="360" rx="12" fill="#111827" stroke="#334155" stroke-width="1.5"/>

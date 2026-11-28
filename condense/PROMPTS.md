@@ -1,6 +1,6 @@
 # Condense Pipeline Prompts & Configuration Reference
 
-All core stream ingestion and processing runs on **Zeliot Condense** (`Zuban kesari` workspace) using **4 deployed Python connectors** (**1 Input Connector + 3 Transform Apps**, `4/10` connector limit used), connected directly to Kafka (`SASL_PLAINTEXT` + `SCRAM-SHA-512`).
+All core stream ingestion, processing, routing, and audit sinking run on **Zeliot Condense** (`Zuban kesari` workspace) using **5 deployed Python connectors** (**1 Input Connector + 3 Transform Apps + 1 Output Connector**, `5/10` connector limit used), connected directly to Kafka (`SASL_PLAINTEXT` + `SCRAM-SHA-512`).
 
 ---
 
@@ -38,3 +38,10 @@ All core stream ingestion and processing runs on **Zeliot Condense** (`Zuban kes
   - `zuban-kesari_eta_display` (throttled every `2s` per route; distance-to-next-stop / `max(speed_mps, MIN_SPEED_MPS)`)
   - `zuban-kesari_metrics` (throttled every `2s` per route; `active_buses`, `avg_headway_sec`, `headway_cv`, `bunched_pairs`, Osuna-Newell `avg_wait_sec`)
 - **Verified:** `47` unit tests passed in Condense; live enriched alerts (`severity: CRITICAL`, `severity_score: 88`), ETAs, and metrics verified in Kafka and rendered on the Flask dashboard.
+
+---
+
+## Output Connector — `Bus Alert Audit Sink` (`v1.0`, Output Connector)
+- **Consumer group:** `zuban-kesari_app5_audit`
+- **Inputs:** `zuban-kesari_alerts_enriched`, `zuban-kesari_metrics`
+- **Function:** Appends enriched alert audit records to JSONL (`AUDIT_LOG_PATH`), maintains a 200-entry ring buffer + latest per-route metrics, and serves `GET /health`, `GET /history`, and `GET /summary` on port `8080` (`33/33` hermetic tests passed).

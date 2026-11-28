@@ -1,6 +1,6 @@
 # Bus Bunching Radar
 
-Real-time **bus bunching detection and human-in-the-loop control-room dispatcher assistant** built on **Zeliot Condense** (Managed Kafka + 4 Vapr Python connectors: **1 Input Connector + 3 Transform Apps**).
+Real-time **bus bunching detection and human-in-the-loop control-room dispatcher assistant** built on **Zeliot Condense** (Managed Kafka + 5 Vapr Python connectors: **1 Input Connector + 3 Transform Apps + 1 Output Connector**).
 
 > **Simulated data. Recommendations only.** All telemetry is synthetic (`2 routes × 8 stops, 8 buses`). The system only surfaces advisory hold recommendations to a human dispatcher and never controls real buses or traffic signals.
 
@@ -21,7 +21,7 @@ Real-time **bus bunching detection and human-in-the-loop control-room dispatcher
 
 ```mermaid
 flowchart LR
-  subgraph Condense["Zeliot Condense Managed Kafka + 4 Connectors (1 Input + 3 Transforms)"]
+  subgraph Condense["Zeliot Condense Managed Kafka + 5 Connectors (1 Input + 3 Transforms + 1 Output)"]
     Sim["Input: bus-telemetry-simulator (v1.0)"] --> GPS["zuban-kesari_gps_raw"]
     Sim --> Load["zuban-kesari_load_raw"]
     Sim --> Traf["zuban-kesari_traffic_events"]
@@ -38,6 +38,8 @@ flowchart LR
     App3 --> Enr["zuban-kesari_alerts_enriched"]
     App3 --> ETA["zuban-kesari_eta_display"]
     App3 --> Met["zuban-kesari_metrics"]
+    Enr --> Sink["Output: bus-alert-audit-sink (v1.0)"]
+    Met --> Sink
   end
 
   Pos --> Flask["Local Flask + SSE Backend (src/dashboard/app.py)"]
@@ -65,7 +67,7 @@ flowchart LR
 
 ### Prerequisites
 - Python **3.11+**
-- Access to the **Zeliot Condense** Kafka cluster (`SASL_PLAINTEXT` + `SCRAM-SHA-512`) with all 9 `zuban-kesari_*` topics created and all 4 Condense connectors running (`1 Input + 3 Transforms`).
+- Access to the **Zeliot Condense** Kafka cluster (`SASL_PLAINTEXT` + `SCRAM-SHA-512`) with all 9 `zuban-kesari_*` topics created and all 5 Condense connectors running (`1 Input + 3 Transforms + 1 Output`).
 
 ### Install Local Dependencies
 ```bash
@@ -93,13 +95,14 @@ Copy `.env.example` to `.env` and populate your cluster values locally:
 
 ## 5. How to Run & Reproduce the Demo
 
-### Mode A — 100% Condense Pipeline (Recommended: 4/10 Connectors)
-All ingestion, cleaning, headway calculation, enrichment, and routing run on **Zeliot Condense**:
-1. Ensure all **4 Condense connectors** are **`● Running`** in `Pipelines`:
+### Mode A — 100% Condense Pipeline (Recommended: 5/10 Connectors)
+All ingestion, cleaning, headway calculation, enrichment, routing, and audit sink storage run on **Zeliot Condense**:
+1. Ensure all **5 Condense connectors** are **`● Running`** in `Pipelines`:
    - `bus-telemetry-simulator` (`INPUT_CONNECTOR`, set `INJECT_JAM=true`, `JAM_AFTER_SEC=20` for demo jam or `false` for baseline)
    - `bus-clean-and-map` (`TRANSFORM`)
    - `bus-headway-detector` (`TRANSFORM`)
    - `bus-enrich-score-route` (`TRANSFORM`)
+   - `bus-alert-audit-sink` (`OUTPUT_CONNECTOR`, writes JSONL alert audit log + serves `/health`, `/history`, `/summary`)
 2. Verify Kafka connectivity & all 9 topics locally:
    ```powershell
    .\.venv\Scripts\python src\generator\test_connectivity.py
