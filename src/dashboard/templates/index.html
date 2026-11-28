@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
   <style>
     :root {
       --bg: #05080f;
@@ -315,9 +315,9 @@
 </head>
 <body>
   <div class="safety-strip">
-    <strong>SANDBOX TELEMETRY</strong>
+    <strong>Simulated data. Recommendations only.</strong>
     <span>·</span>
-    <span>HUMAN-IN-THE-LOOP DISPATCHER ADVISORIES ONLY</span>
+    <span>HUMAN-IN-THE-LOOP DISPATCHER ADVISORIES</span>
     <span>·</span>
     <span>ZERO VEHICLE OR SIGNAL CONTROL</span>
   </div>
@@ -425,7 +425,7 @@
     </aside>
   </div>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
   <script>
     const map = L.map("map", { zoomControl: false }).setView([12.974, 77.601], 14);
     L.control.zoom({ position: "topright" }).addTo(map);
