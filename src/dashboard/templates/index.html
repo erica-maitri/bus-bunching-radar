@@ -461,13 +461,22 @@
       routesDrawn = true;
     }
 
-    function updateMap(state) {
-      drawRoutes(state.routes);
+    function getActiveBunchedBuses(state) {
       const bunchedBuses = new Set();
+      const latestMs = state.last_event_ts ? Date.parse(state.last_event_ts) : Date.now();
       for (const al of state.alerts || []) {
+        if ((al.hw_ratio ?? 1) >= 0.40) continue;
+        const alMs = al.ts ? Date.parse(al.ts) : latestMs;
+        if (!Number.isNaN(latestMs) && !Number.isNaN(alMs) && (latestMs - alMs) > 45000) continue;
         bunchedBuses.add(al.lead_bus_id);
         bunchedBuses.add(al.trailing_bus_id);
       }
+      return bunchedBuses;
+    }
+
+    function updateMap(state) {
+      drawRoutes(state.routes);
+      const bunchedBuses = getActiveBunchedBuses(state);
 
       for (const [bid, b] of Object.entries(state.buses || {})) {
         if (typeof b.lat !== "number" || typeof b.lon !== "number") continue;
@@ -512,11 +521,7 @@
     }
 
     function updateSpacing(state) {
-      const bunchedBuses = new Set();
-      for (const al of state.alerts || []) {
-        bunchedBuses.add(al.lead_bus_id);
-        bunchedBuses.add(al.trailing_bus_id);
-      }
+      const bunchedBuses = getActiveBunchedBuses(state);
       for (const rid of ["R1", "R2"]) {
         const track = document.getElementById(`track-${rid}`);
         if (!track) continue;
