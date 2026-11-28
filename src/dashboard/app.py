@@ -145,9 +145,9 @@ def _kafka_consumer_loop() -> None:
     conf = get_base_kafka_conf()
     conf.update(
         {
-            "group.id": group_name("dashboard_ui"),
+            "group.id": group_name(f"dashboard_ui_{int(time.time())}"),
             "auto.offset.reset": "latest",
-            "enable.auto.commit": True,
+            "enable.auto.commit": False,
             "fetch.wait.max.ms": 200,
         }
     )
