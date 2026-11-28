@@ -103,9 +103,10 @@ def _apply_record(suffix: str, data: dict[str, Any]) -> None:
         elif suffix == "headway":
             _STATE["headways"].appendleft(data)
 
-        elif suffix == "bunching_alerts":
-            # Prepend newest alert
-            _STATE["alerts"].appendleft(data)
+        elif suffix in ("bunching_alerts", "alerts_enriched"):
+            # Only surface enriched alerts with recommendations on the control-room feed
+            if data.get("recommended_action"):
+                _STATE["alerts"].appendleft(data)
 
         elif suffix == "eta_display":
             stop_id = data.get("stop_id")
@@ -134,7 +135,7 @@ def _kafka_consumer_loop() -> None:
         "load_raw",
         "traffic_events",
         "headway",
-        "bunching_alerts",
+        "alerts_enriched",
         "eta_display",
         "metrics",
     )

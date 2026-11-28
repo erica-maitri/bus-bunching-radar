@@ -30,7 +30,7 @@ def main() -> int:
         print(f"\nMissing {len(missing)} topic(s). Create them in the Kafka portal first.")
         return 1
 
-    print("\nAll 8 zuban-kesari_* topics verified.")
+    print(f"\nAll {len(REQUIRED_TOPICS)} zuban-kesari_* topics verified.")
     return 0
 
 

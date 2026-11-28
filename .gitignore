@@ -14,6 +14,10 @@ env/
 dist/
 build/
 
+# Temporary Docker build wheels
+wheels/
+wheels_app3/
+
 # IDE / OS
 .vscode/
 .idea/

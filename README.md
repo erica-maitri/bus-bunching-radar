@@ -1,71 +1,132 @@
 # Bus Bunching Radar
 
-Real-time **bus bunching detection and human-in-the-loop dispatcher assistant** built on **Zeliot Condense** (Managed Kafka + Vapr Python Transforms).
+Real-time **bus bunching detection and human-in-the-loop control-room dispatcher assistant** built on **Zeliot Condense** (Managed Kafka + 3 Vapr Python `TRANSFORM` applications).
 
-> **Safety & Sandbox Scope:** All telemetry is synthetic (`2 routes × 8 stops, 8 buses`). The system only surfaces advisory hold recommendations to a human control-room dispatcher and never controls real vehicles or traffic signals.
-
----
-
-## 1. The Mobility Problem & User
-
-- **Problem:** On high-frequency city routes, a minor delay causes a lead bus to pick up extra boarding passengers, slowing it further while the trailing bus catches up. Two or three buses arrive together, followed by a 20+ minute gap.
-- **User:** A **control-room dispatcher** at a city bus operator who needs early detection and an actionable hold recommendation (*"Hold bus B14 for 3 min at next stop R1-S4 (Tech Park)"*) before passengers are stranded.
+> **Simulated data. Recommendations only.** All telemetry is synthetic (`2 routes × 8 stops, 8 buses`). The system only surfaces advisory hold recommendations to a human dispatcher and never controls real buses or traffic signals.
 
 ---
 
-## 2. Streaming Architecture on Condense
+## 1. Problem & Target User
 
+- **Problem:** On high-frequency city corridors, a small traffic delay causes a lead bus to pick up extra passengers and slow down further while the trailing bus catches up. Buses arrive in pairs ("bunching"), leaving huge headway gaps and overcrowded lead buses, and dispatchers find out too late.
+- **Target User:** A **city bus control-room dispatcher** who needs real-time bunching detection, severity scoring, and an actionable hold advisory (e.g., *"Hold bus B14 for 2.5 min at next stop R1-S3"*) with an estimated passenger wait-time improvement.
+
+---
+
+## 2. Architecture Diagram
+
+```mermaid
+flowchart LR
+  Gen["Local Synthetic Telemetry Generator (--inject-jam)"] --> GPS["zuban-kesari_gps_raw"]
+  Gen --> Load["zuban-kesari_load_raw"]
+  Gen --> Traf["zuban-kesari_traffic_events"]
+
+  subgraph Condense["Zeliot Condense Managed Kafka + 3 Transform Apps"]
+    GPS --> App1["App 1: bus-clean-and-map (v1.1)"]
+    App1 --> Pos["zuban-kesari_positions_clean"]
+    Pos --> App2["App 2: bus-headway-detector (v1.3)"]
+    App2 --> HW["zuban-kesari_headway"]
+    App2 --> RawAlert["zuban-kesari_bunching_alerts"]
+    RawAlert --> App3["App 3: bus-enrich-score-route (v1.0)"]
+    Pos --> App3
+    HW --> App3
+    Load --> App3
+    Traf --> App3
+    App3 --> Enr["zuban-kesari_alerts_enriched"]
+    App3 --> ETA["zuban-kesari_eta_display"]
+    App3 --> Met["zuban-kesari_metrics"]
+  end
+
+  Pos --> Flask["Local Flask + SSE Backend (src/dashboard/app.py)"]
+  Load --> Flask
+  Traf --> Flask
+  HW --> Flask
+  Enr --> Flask
+  ETA --> Flask
+  Met --> Flask
+  Flask --> UI["Leaflet Control-Room Dashboard (Advisory Only)"]
 ```
-Local Generator (--inject-jam)
-   ├──► zuban-kesari_gps_raw
-   ├──► zuban-kesari_load_raw
-   └──► zuban-kesari_traffic_events
-           │
-           ▼  [Zeliot Condense — 3 Vapr Transform Apps]
-   App 1: Clean & Map ──────────► zuban-kesari_positions_clean
-   App 2: Stateful Headway ─────► zuban-kesari_headway (flags hw_ratio < 0.40)
-   App 3: Enrich, Score & Route ► zuban-kesari_bunching_alerts
-                                ► zuban-kesari_eta_display
-                                ► zuban-kesari_metrics
-           │
-           ▼
-   Flask + SSE Backend (src/dashboard/app.py) ──► Leaflet Control-Room UI
-```
-
-See [docs/PLAN.md](docs/PLAN.md) for full JSON schemas and [condense/PROMPTS.md](condense/PROMPTS.md) for Condense App 1–3 definitions.
 
 ---
 
-## 3. Quickstart
+## 3. What Is Simulated
 
-### Install dependencies
+- **Bus GPS Telemetry (`zuban-kesari_gps_raw`):** Synthetic coordinates, speeds, and monotonic sequence numbers along two 8-stop circular corridors (`R1` Central Corridor & `R2` Crosstown Express, 4 buses per route = 8 buses total), plus occasional out-of-bounds/duplicate pings to exercise App 1's validator.
+- **Passenger Boarding (`zuban-kesari_load_raw`):** Synthetic passenger counts (`passengers`, `capacity`) coupled to traffic slowdowns.
+- **Traffic Disruptions (`zuban-kesari_traffic_events`):** Synthetic slowdown at `R1-S3 (City Hall)` injected on demand with `--inject-jam`.
+- **Dispatcher Actions:** Recommendations (`Acknowledge Hold`) and the 10-minute digital-twin counterfactual rollout are advisory simulations only — zero real vehicles or signals are connected.
+
+---
+
+## 4. Setup & Dependencies
+
+### Prerequisites
+- Python **3.11+**
+- Access to the **Zeliot Condense** Kafka cluster (`SASL_PLAINTEXT` + `SCRAM-SHA-512`) with all 9 `zuban-kesari_*` topics created and Apps 1–3 running on Condense.
+
+### Install Local Dependencies
 ```bash
-pip install -r requirements.txt
+python -m venv .venv
+# Windows PowerShell:
+.\.venv\Scripts\pip install -r requirements.txt
+# macOS/Linux:
+# .venv/bin/pip install -r requirements.txt
 ```
 
-### Live Condense Mode (Recommended)
-1. Copy `.env.example` to `.env` and fill in your Condense Kafka credentials.
-2. Verify broker & all 8 `zuban-kesari_*` topics:
-   ```bash
-   python src/generator/test_connectivity.py
+### Environment Variables *(names only — never commit real values)*
+Copy `.env.example` to `.env` and populate your cluster values locally:
+- `KAFKA_BOOTSTRAP_SERVERS` — Kafka broker `host:port`
+- `KAFKA_SECURITY_PROTOCOL` — `SASL_PLAINTEXT`
+- `KAFKA_SASL_MECHANISM` — `SCRAM-SHA-512`
+- `KAFKA_SASL_USERNAME` — Team Kafka username (`zuban-kesari`)
+- `KAFKA_SASL_PASSWORD` — Team Kafka secret password *(kept local in `.env`)*
+- `KAFKA_TOPIC_PREFIX` — `zuban-kesari_`
+- `KAFKA_CONSUMER_GROUP_PREFIX` — `zuban-kesari_`
+- `FLASK_PORT` — Local dashboard port (default `5000`)
+
+*(Condense apps 1–3 read their matching container env vars defined in each app's `env_variables.json` under `condense/`.)*
+
+---
+
+## 5. How to Run & Reproduce the Demo
+
+1. **Verify Kafka connectivity & all 9 topics:**
+   ```powershell
+   .\.venv\Scripts\python src\generator\test_connectivity.py
    ```
-3. Start the synthetic telemetry generator (add `--inject-jam` to trigger bunching at `R1-S3`):
-   ```bash
-   python src/generator/run_generator.py --inject-jam
-   ```
-4. Start the dispatcher dashboard:
-   ```bash
-   python src/dashboard/app.py
+2. **Start the Flask + SSE Control-Room Dashboard (Terminal 1):**
+   ```powershell
+   .\.venv\Scripts\python src\dashboard\app.py
    ```
    Open `http://127.0.0.1:5000`.
+3. **Start the Synthetic Telemetry Generator with Jam Injection (Terminal 2):**
+   ```powershell
+   .\.venv\Scripts\python src\generator\run_generator.py --inject-jam
+   ```
+4. **Observe End-to-End Flow (~2 minutes):**
+   - Initially all 8 buses (`B11–B14`, `B21–B24`) cruise at ~24 km/h (`~300s` scheduled headway).
+   - `--inject-jam` slows lead bus `B13` at `R1-S3 (City Hall)` and increases boarding load while trailing `B14` speeds ahead.
+   - Within ~2 minutes, App 2 detects headway compression `< 40%` of `300s` (`< 120s`) and emits to `zuban-kesari_bunching_alerts`.
+   - App 3 joins `load_raw` + `traffic_events`, computes severity (`CRITICAL`), heuristic hold duration, and Osuna-Newell wait reduction, and routes to `zuban-kesari_alerts_enriched`, `zuban-kesari_eta_display`, and `zuban-kesari_metrics`.
+   - The dashboard highlights bunched buses in red and displays the hold recommendation + digital-twin counterfactual recovery curve.
 
-### Offline UI Preview (`--demo`)
-To preview the full dashboard + map + jam injection without Kafka credentials:
-```bash
-python src/dashboard/app.py --demo
+### Offline UI Preview & Unit Tests
+```powershell
+# Preview dashboard UI without Kafka credentials:
+.\.venv\Scripts\python src\dashboard\app.py --demo
+
+# Run unit tests & accuracy benchmark:
+.\.venv\Scripts\python -m unittest discover -s tests -v
+.\.venv\Scripts\python tests\validate_accuracy.py
 ```
 
-### Run Unit Tests
-```bash
-python -m unittest discover -s tests -v
-```
+---
+
+## 6. Assumptions & Limitations
+
+- **In-memory state resets on restart:** Condense Apps 1–3 keep sequence deduplication, stop arrivals, load cache, and headway state in memory (`dict`s). If a Condense container restarts, state is re-learned from subsequent events.
+- **Osuna-Newell wait-time assumption:** `avg_wait_sec = (avg_hw / 2) * (1 + CV^2)` and `est_wait_reduction_pct` assume uniform random passenger arrivals (typical of high-frequency `<= 5 min` corridors) and equally spaced post-hold headways (`CV -> 0`).
+- **Heuristic hold sizing:** `hold_sec` in Condense App 3 (`clamp(0.5 * (H0 - H_actual), 60, 240)`) is a fast real-time heuristic for advisory display.
+- **Synthetic corridor:** Coordinates represent two stylized 8-stop loops in Bengaluru; no live transit agency AVL/GTFS-RT feed is connected.
+
+See [docs/WRITEUP.md](docs/WRITEUP.md), [docs/PLAN.md](docs/PLAN.md), [DECLARATIONS.md](DECLARATIONS.md), and [AI_USAGE.md](AI_USAGE.md).

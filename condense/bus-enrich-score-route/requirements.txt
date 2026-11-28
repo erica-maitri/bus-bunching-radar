@@ -1,0 +1,4 @@
+aiokafka==0.15.0
+
+# --- test-only dependency (unit tests do not need a broker) ---
+pytest==9.2.0

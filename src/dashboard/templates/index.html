@@ -128,6 +128,7 @@
     }
     .map-wrap { position: relative; width: 100%; height: 100%; }
     #map { width: 100%; height: 100%; background: #05080f; }
+    .leaflet-tile-pane { filter: invert(92%) hue-rotate(180deg) brightness(92%) contrast(90%); }
 
     /* Glass Card Shared */
     .glass {
@@ -429,8 +430,8 @@
   <script>
     const map = L.map("map", { zoomControl: false }).setView([12.974, 77.601], 14);
     L.control.zoom({ position: "topright" }).addTo(map);
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-      attribution: "&copy; OpenStreetMap &copy; CARTO",
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap contributors",
       maxZoom: 19,
     }).addTo(map);
 
@@ -566,12 +567,12 @@
           <div class="alert-card ${al.severity}">
             <div class="alert-top">
               <span class="badge ${al.severity}">${al.severity} · ${al.action_type || "HOLD"} · ${al.severity_score}/100</span>
-              <span style="font-family:var(--mono);font-size:10px;color:var(--dim)">${al.alert_id}</span>
+              <span style="font-family:var(--mono);font-size:10px;color:var(--dim)">${String(al.alert_id || "").slice(0, 8)}</span>
             </div>
             <div class="rec">${al.recommended_action}</div>
             <div class="meta">
               <span>${al.route_id} @ ${al.stop_id}</span>
-              <span>H=${al.actual_hw_sec}s (${Math.round(al.hw_ratio * 100)}%)</span>
+              <span>H=${Math.round(al.actual_hw_sec ?? 0)}s (${Math.round((al.hw_ratio ?? 0) * 100)}%)</span>
               <span>Load ${al.lead_bus_id}:${al.lead_load_pct}% / ${al.trailing_bus_id}:${al.trailing_load_pct}%</span>
               <span>${waitInfo}</span>
               ${paxSaved ? `<span style="color:var(--emerald)">${paxSaved}</span>` : ""}

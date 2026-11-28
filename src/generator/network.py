@@ -2,6 +2,7 @@
 
 import math
 import random
+import time
 from dataclasses import dataclass
 
 LOOP_DISTANCE_M = 8000.0
@@ -52,18 +53,19 @@ class BusState:
 
 
 def initial_buses() -> list[BusState]:
-    """Create 8 evenly spaced buses (4 on R1, 4 on R2)."""
+    """Create 8 evenly spaced buses (4 on R1, 4 on R2) with monotonic seq start."""
+    base_seq = int(time.time())
     return [
         # R1: B13 starts just before R1-S3 (2000 m), B14 starts 2000 m behind at 7800 m
-        BusState("B11", "R1", 5800.0, NORMAL_SPEED_KMH, 24),
-        BusState("B12", "R1", 3800.0, NORMAL_SPEED_KMH, 28),
-        BusState("B13", "R1", 1800.0, NORMAL_SPEED_KMH, 30),
-        BusState("B14", "R1", 7800.0, NORMAL_SPEED_KMH, 22),
+        BusState("B11", "R1", 5800.0, NORMAL_SPEED_KMH, 24, seq=base_seq),
+        BusState("B12", "R1", 3800.0, NORMAL_SPEED_KMH, 28, seq=base_seq),
+        BusState("B13", "R1", 1800.0, NORMAL_SPEED_KMH, 30, seq=base_seq),
+        BusState("B14", "R1", 7800.0, NORMAL_SPEED_KMH, 22, seq=base_seq),
         # R2: evenly spaced
-        BusState("B21", "R2", 0.0, NORMAL_SPEED_KMH, 25),
-        BusState("B22", "R2", 2000.0, NORMAL_SPEED_KMH, 27),
-        BusState("B23", "R2", 4000.0, NORMAL_SPEED_KMH, 21),
-        BusState("B24", "R2", 6000.0, NORMAL_SPEED_KMH, 26),
+        BusState("B21", "R2", 0.0, NORMAL_SPEED_KMH, 25, seq=base_seq),
+        BusState("B22", "R2", 2000.0, NORMAL_SPEED_KMH, 27, seq=base_seq),
+        BusState("B23", "R2", 4000.0, NORMAL_SPEED_KMH, 21, seq=base_seq),
+        BusState("B24", "R2", 6000.0, NORMAL_SPEED_KMH, 26, seq=base_seq),
     ]
 
 
@@ -143,7 +145,7 @@ def step_bus(bus: BusState, dt_sec: float, jam_active: bool) -> None:
             bus.speed_kmh = round(random.uniform(1.5, 3.0), 1)
             bus.passengers = min(bus.capacity, bus.passengers + random.choice([0, 1, 2]))
         elif bus.bus_id == "B14":
-            bus.speed_kmh = round(random.uniform(37.0, 41.0), 1)
+            bus.speed_kmh = round(random.uniform(44.0, 48.0), 1)
             bus.passengers = max(12, min(bus.capacity, bus.passengers + random.choice([-1, 0, 0])))
         else:
             bus.speed_kmh = round(NORMAL_SPEED_KMH + random.uniform(-1.5, 1.5), 1)

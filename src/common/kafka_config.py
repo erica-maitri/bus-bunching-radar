@@ -15,6 +15,7 @@ REQUIRED_TOPICS = (
     "positions_clean",
     "headway",
     "bunching_alerts",
+    "alerts_enriched",
     "eta_display",
     "metrics",
 )
