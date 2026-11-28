@@ -479,11 +479,24 @@
       drawRoutes(state.routes);
       const bunchedBuses = getActiveBunchedBuses(state);
 
+      const placed = [];
       for (const [bid, b] of Object.entries(state.buses || {})) {
         if (typeof b.lat !== "number" || typeof b.lon !== "number") continue;
+        // Offset overlapping markers slightly so bunched buses remain readable side-by-side
+        let lat = b.lat, lon = b.lon;
+        let overlapCount = 0;
+        for (const p of placed) {
+          if (Math.abs(p.lat - lat) < 0.0008 && Math.abs(p.lon - lon) < 0.0012) overlapCount++;
+        }
+        if (overlapCount > 0) {
+          lat += 0.00055 * overlapCount;
+          lon += 0.00075 * overlapCount;
+        }
+        placed.push({ lat, lon });
+
         const isBunched = bunchedBuses.has(bid);
         const bg = isBunched ? "#f43f5e" : (b.route_id === "R1" ? "#38bdf8" : "#a78bfa");
-        const loadTxt = b.load_pct !== undefined ? `${b.load_pct}%` : "--";
+        const loadTxt = b.load_pct !== undefined ? `${Math.round(b.load_pct)}%` : "--";
         const icon = L.divIcon({
           className: "",
           html: `<div class="bus-marker ${isBunched ? "bunched" : ""}" style="background:${bg}">${bid} · ${loadTxt}</div>`,
@@ -492,9 +505,9 @@
         });
 
         if (!busMarkers[bid]) {
-          busMarkers[bid] = L.marker([b.lat, b.lon], { icon }).addTo(map);
+          busMarkers[bid] = L.marker([lat, lon], { icon }).addTo(map);
         } else {
-          busMarkers[bid].setLatLng([b.lat, b.lon]);
+          busMarkers[bid].setLatLng([lat, lon]);
           busMarkers[bid].setIcon(icon);
         }
         busMarkers[bid].bindTooltip(

@@ -148,6 +148,7 @@ def _kafka_consumer_loop() -> None:
             "group.id": group_name("dashboard_ui"),
             "auto.offset.reset": "latest",
             "enable.auto.commit": True,
+            "fetch.wait.max.ms": 200,
         }
     )
     suffixes = (
@@ -300,11 +301,14 @@ def api_briefing():
         )
     else:
         top = alerts[0]
+        hw_s = int(round(float(top.get("actual_hw_sec") or 0)))
+        lead_load = int(round(float(top.get("lead_load_pct") or 0)))
+        wait_red = int(round(float(top.get("est_wait_reduction_pct") or 0)))
         summary = (
-            f"{max(1, len(at_risk_routes))} route(s) at risk right now; worst is Route {top['route_id']}. "
-            f"Buses {top['lead_bus_id']} and {top['trailing_bus_id']} are {top['actual_hw_sec']}s apart "
-            f"(lead load {top['lead_load_pct']}%). Recommended: {top['recommended_action']} "
-            f"(est. -{top['est_wait_reduction_pct']}% downstream wait)."
+            f"{max(1, len(at_risk_routes))} route(s) at risk right now; worst is Route {top.get('route_id', '--')}. "
+            f"Buses {top.get('lead_bus_id', '--')} and {top.get('trailing_bus_id', '--')} are {hw_s}s apart "
+            f"(lead load {lead_load}%). Recommended: {top.get('recommended_action', '--')} "
+            f"(modeled -{wait_red}% downstream wait)."
         )
     return jsonify({"ts": _utc_now(), "summary": summary, "at_risk_routes": at_risk_routes})
 
