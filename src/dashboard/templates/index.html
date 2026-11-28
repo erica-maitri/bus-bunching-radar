@@ -468,7 +468,7 @@
       for (const al of state.alerts || []) {
         if ((al.hw_ratio ?? 1) >= 0.40) continue;
         const alMs = al.ts ? Date.parse(al.ts) : latestMs;
-        if (!Number.isNaN(latestMs) && !Number.isNaN(alMs) && (latestMs - alMs) > 45000) continue;
+        if (!Number.isNaN(latestMs) && !Number.isNaN(alMs) && (latestMs - alMs) > 100000) continue;
         bunchedBuses.add(al.lead_bus_id);
         bunchedBuses.add(al.trailing_bus_id);
       }
