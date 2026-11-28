@@ -21,17 +21,16 @@ Real-time **bus bunching detection and human-in-the-loop control-room dispatcher
 
 ```mermaid
 flowchart LR
-  Gen["Local Synthetic Telemetry Generator (--inject-jam)"] --> GPS["zuban-kesari_gps_raw"]
-  Gen --> Load["zuban-kesari_load_raw"]
-  Gen --> Traf["zuban-kesari_traffic_events"]
-
-  subgraph Condense["Zeliot Condense Managed Kafka + 3 Transform Apps"]
-    GPS --> App1["App 1: bus-clean-and-map (v1.1)"]
+  subgraph Condense["Zeliot Condense Managed Kafka + 4 Connectors (1 Input + 3 Transforms)"]
+    Sim["Input: bus-telemetry-simulator (v1.0)"] --> GPS["zuban-kesari_gps_raw"]
+    Sim --> Load["zuban-kesari_load_raw"]
+    Sim --> Traf["zuban-kesari_traffic_events"]
+    GPS --> App1["Transform 1: bus-clean-and-map (v1.1)"]
     App1 --> Pos["zuban-kesari_positions_clean"]
-    Pos --> App2["App 2: bus-headway-detector (v1.3)"]
+    Pos --> App2["Transform 2: bus-headway-detector (v1.3)"]
     App2 --> HW["zuban-kesari_headway"]
     App2 --> RawAlert["zuban-kesari_bunching_alerts"]
-    RawAlert --> App3["App 3: bus-enrich-score-route (v1.0)"]
+    RawAlert --> App3["Transform 3: bus-enrich-score-route (v1.0)"]
     Pos --> App3
     HW --> App3
     Load --> App3
@@ -66,7 +65,7 @@ flowchart LR
 
 ### Prerequisites
 - Python **3.11+**
-- Access to the **Zeliot Condense** Kafka cluster (`SASL_PLAINTEXT` + `SCRAM-SHA-512`) with all 9 `zuban-kesari_*` topics created and Apps 1–3 running on Condense.
+- Access to the **Zeliot Condense** Kafka cluster (`SASL_PLAINTEXT` + `SCRAM-SHA-512`) with all 9 `zuban-kesari_*` topics created and all 4 Condense connectors running (`1 Input + 3 Transforms`).
 
 ### Install Local Dependencies
 ```bash
