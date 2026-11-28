@@ -28,6 +28,7 @@ from src.generator.network import (
     BusState,
     initial_buses,
     interpolate_lat_lon,
+    step_bus,
 )
 
 _RUNNING = True
@@ -49,29 +50,6 @@ def _delivery_cb(err, msg):
 
 def _loop_gap_m(lead_dist: float, trail_dist: float) -> float:
     return (lead_dist - trail_dist) % LOOP_DISTANCE_M
-
-
-def _step_bus(bus: BusState, dt_sec: float, jam_active: bool) -> None:
-    if jam_active and bus.route_id == "R1":
-        # Jam zone around R1-S3 (City Hall: 1900 m .. 2700 m) slows lead bus B13 sharply
-        in_jam_zone = 1900.0 <= bus.dist_m <= 2700.0
-        if bus.bus_id == "B13" and in_jam_zone:
-            bus.speed_kmh = round(random.uniform(1.5, 3.0), 1)
-            bus.passengers = min(bus.capacity, bus.passengers + random.choice([0, 1, 2]))
-        elif bus.bus_id == "B14":
-            # Trailing bus catches green waves and picks up fewer riders left behind by B13
-            bus.speed_kmh = round(random.uniform(37.0, 41.0), 1)
-            bus.passengers = max(12, min(bus.capacity, bus.passengers + random.choice([-1, 0, 0])))
-        else:
-            bus.speed_kmh = round(NORMAL_SPEED_KMH + random.uniform(-1.5, 1.5), 1)
-    else:
-        bus.speed_kmh = round(NORMAL_SPEED_KMH + random.uniform(-1.5, 1.5), 1)
-        delta_p = random.choice([-1, 0, 0, 1])
-        bus.passengers = max(8, min(bus.capacity - 5, bus.passengers + delta_p))
-
-    meters = (bus.speed_kmh * 1000.0 / 3600.0) * dt_sec
-    bus.dist_m = (bus.dist_m + meters) % LOOP_DISTANCE_M
-    bus.seq += 1
 
 
 def main() -> int:
@@ -134,7 +112,7 @@ def main() -> int:
                     print(f"[{now_iso}] >>> INJECTED TRAFFIC JAM at R1-S3 (City Hall, delay=180s)")
 
             for bus in buses:
-                _step_bus(bus, args.tick_sec, jam_active)
+                step_bus(bus, args.tick_sec, jam_active)
                 lat, lon = interpolate_lat_lon(bus.route_id, bus.dist_m)
 
                 gps_payload = {

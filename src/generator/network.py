@@ -1,5 +1,7 @@
 """Synthetic 2-route, 8-stop-per-route bus network definition and geometry helpers."""
 
+import math
+import random
 from dataclasses import dataclass
 
 LOOP_DISTANCE_M = 8000.0
@@ -77,3 +79,79 @@ def interpolate_lat_lon(route_id: str, dist_m: float) -> tuple[float, float]:
     lat = s0["lat"] + (s1["lat"] - s0["lat"]) * frac
     lon = s0["lon"] + (s1["lon"] - s0["lon"]) * frac
     return round(lat, 6), round(lon, 6)
+
+
+def project_onto_route(route_id: str, lat: float, lon: float) -> dict:
+    """Continuously project (lat, lon) onto the closed route polyline (meter-level precision)."""
+    stops = ROUTES[route_id]["stops"]
+    n = len(stops)
+    seg_len = LOOP_DISTANCE_M / n
+    cos_lat = math.cos(math.radians(lat))
+
+    best_dist_sq = float("inf")
+    best_loop_m = 0.0
+    best_seg_idx = 0
+
+    for i in range(n):
+        s0 = stops[i]
+        s1 = stops[(i + 1) % n]
+        # Local equirectangular projection in meters
+        ax, ay = 0.0, 0.0
+        bx = (s1["lon"] - s0["lon"]) * 111320.0 * cos_lat
+        by = (s1["lat"] - s0["lat"]) * 110540.0
+        px = (lon - s0["lon"]) * 111320.0 * cos_lat
+        py = (lat - s0["lat"]) * 110540.0
+
+        ab_sq = bx * bx + by * by
+        t = max(0.0, min(1.0, (px * bx + py * by) / ab_sq)) if ab_sq > 0.0 else 0.0
+        cx, cy = t * bx, t * by
+        d_sq = (px - cx) ** 2 + (py - cy) ** 2
+        if d_sq < best_dist_sq:
+            best_dist_sq = d_sq
+            best_seg_idx = i
+            best_loop_m = (i + t) * seg_len
+
+    nearest_idx = min(
+        range(n),
+        key=lambda k: ((lat - stops[k]["lat"]) * 110540.0) ** 2
+        + (((lon - stops[k]["lon"]) * 111320.0 * cos_lat) ** 2),
+    )
+    nearest_stop = stops[nearest_idx]
+    nearest_err_m = math.sqrt(
+        ((lat - nearest_stop["lat"]) * 110540.0) ** 2
+        + (((lon - nearest_stop["lon"]) * 111320.0 * cos_lat) ** 2)
+    )
+    next_stop = stops[(best_seg_idx + 1) % n]
+    dist_to_next_m = max(0.0, ((best_seg_idx + 1) * seg_len) - best_loop_m)
+
+    return {
+        "dist_m": round(best_loop_m % LOOP_DISTANCE_M, 2),
+        "route_pos_pct": round(((best_loop_m % LOOP_DISTANCE_M) / LOOP_DISTANCE_M) * 100.0, 2),
+        "current_stop_id": nearest_stop["stop_id"],
+        "next_stop_id": next_stop["stop_id"],
+        "at_stop": nearest_err_m <= 120.0,
+        "dist_to_next_m": round(dist_to_next_m, 1),
+        "cross_track_err_m": round(math.sqrt(best_dist_sq), 2),
+    }
+
+
+def step_bus(bus: BusState, dt_sec: float, jam_active: bool) -> None:
+    """Advance one bus along its loop, applying jam slowdown around R1-S3 when active."""
+    if jam_active and bus.route_id == "R1":
+        in_jam_zone = 1900.0 <= bus.dist_m <= 2700.0
+        if bus.bus_id == "B13" and in_jam_zone:
+            bus.speed_kmh = round(random.uniform(1.5, 3.0), 1)
+            bus.passengers = min(bus.capacity, bus.passengers + random.choice([0, 1, 2]))
+        elif bus.bus_id == "B14":
+            bus.speed_kmh = round(random.uniform(37.0, 41.0), 1)
+            bus.passengers = max(12, min(bus.capacity, bus.passengers + random.choice([-1, 0, 0])))
+        else:
+            bus.speed_kmh = round(NORMAL_SPEED_KMH + random.uniform(-1.5, 1.5), 1)
+    else:
+        bus.speed_kmh = round(NORMAL_SPEED_KMH + random.uniform(-1.5, 1.5), 1)
+        delta_p = random.choice([-1, 0, 0, 1])
+        bus.passengers = max(8, min(bus.capacity - 5, bus.passengers + delta_p))
+
+    meters = (bus.speed_kmh * 1000.0 / 3600.0) * dt_sec
+    bus.dist_m = (bus.dist_m + meters) % LOOP_DISTANCE_M
+    bus.seq += 1
