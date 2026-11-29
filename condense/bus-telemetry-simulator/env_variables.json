@@ -1,0 +1,76 @@
+[
+  {
+    "env_name": "KAFKA_BROKER_URL",
+    "variable_type": "String",
+    "mandatory": true,
+    "about_variable": "Kafka broker address"
+  },
+  {
+    "env_name": "KAFKA_SECURITY_PROTOCOL",
+    "variable_type": "String",
+    "mandatory": false,
+    "default_value": "SASL_PLAINTEXT",
+    "about_variable": "Kafka security protocol"
+  },
+  {
+    "env_name": "KAFKA_SASL_MECHANISM",
+    "variable_type": "String",
+    "mandatory": false,
+    "default_value": "SCRAM-SHA-512",
+    "about_variable": "Kafka SASL mechanism"
+  },
+  {
+    "env_name": "KAFKA_SASL_USERNAME",
+    "variable_type": "String",
+    "mandatory": true,
+    "about_variable": "Kafka SASL username"
+  },
+  {
+    "env_name": "KAFKA_SASL_PASSWORD",
+    "variable_type": "Password",
+    "mandatory": true,
+    "about_variable": "Kafka SASL password"
+  },
+  {
+    "env_name": "GPS_TOPIC",
+    "variable_type": "String",
+    "mandatory": false,
+    "default_value": "zuban-kesari_gps_raw",
+    "about_variable": "GPS telemetry topic"
+  },
+  {
+    "env_name": "LOAD_TOPIC",
+    "variable_type": "String",
+    "mandatory": false,
+    "default_value": "zuban-kesari_load_raw",
+    "about_variable": "Passenger load topic"
+  },
+  {
+    "env_name": "TRAFFIC_TOPIC",
+    "variable_type": "String",
+    "mandatory": false,
+    "default_value": "zuban-kesari_traffic_events",
+    "about_variable": "Traffic events topic"
+  },
+  {
+    "env_name": "TICK_SEC",
+    "variable_type": "String",
+    "mandatory": false,
+    "default_value": "2",
+    "about_variable": "Emit interval in seconds"
+  },
+  {
+    "env_name": "INJECT_JAM",
+    "variable_type": "String",
+    "mandatory": false,
+    "default_value": "false",
+    "about_variable": "Enable traffic jam injection"
+  },
+  {
+    "env_name": "JAM_AFTER_SEC",
+    "variable_type": "String",
+    "mandatory": false,
+    "default_value": "20",
+    "about_variable": "Seconds before jam starts"
+  }
+]
