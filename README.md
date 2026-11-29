@@ -102,7 +102,7 @@ All ingestion, cleaning, headway calculation, enrichment, routing, and audit sin
    - `bus-clean-and-map` (`TRANSFORM`)
    - `bus-headway-detector` (`TRANSFORM`)
    - `bus-enrich-score-route` (`TRANSFORM`)
-   - `bus-alert-audit-sink` (`OUTPUT_CONNECTOR`, writes JSONL alert audit log + serves `/health`, `/history`, `/summary`)
+   - `bus-alert-audit-sink` (`OUTPUT_CONNECTOR`, writes a session audit log to `/tmp/alert_audit.jsonl` and logs alert summaries to Condense stdout)
 2. Verify Kafka connectivity & all 9 topics locally:
    ```powershell
    .\.venv\Scripts\python src\generator\test_connectivity.py
@@ -145,7 +145,7 @@ If you pause `bus-telemetry-simulator` on Condense (`Stop`/remove deployment) an
 
 ## 6. Assumptions & Limitations
 
-- **In-memory state resets on restart:** Condense Apps 1–3 keep sequence deduplication, stop arrivals, load cache, and headway state in memory (`dict`s). If a Condense container restarts, state is re-learned from subsequent events.
+- **No durable storage / state resets on restart:** Condense Apps 1–3 keep sequence deduplication, stop arrivals, load cache, and headway state in memory, and `bus-alert-audit-sink` writes its session audit log to ephemeral `/tmp/alert_audit.jsonl` (with internal-only container probes not exposed publicly). If a Condense pod restarts, state and `/tmp` logs are wiped and rebuilt from subsequent events.
 - **Osuna-Newell wait-time assumption (modeled, not field-measured):** `avg_wait_sec = (avg_hw / 2) * (1 + CV^2)`, `est_wait_reduction_pct`, and the 10-minute Digital-Twin counterfactual curve are **modeled analytical estimates** assuming uniform random passenger arrivals on high-frequency (`<= 5 min`) corridors and idealized post-hold equalization (`CV -> 0`), not real-world empirical wait measurements.
 - **Heuristic hold sizing:** `hold_sec` in Condense App 3 (`clamp(0.5 * (H0 - H_actual), 60, 240)`) is a fast real-time heuristic for advisory display.
 - **Synthetic corridor:** Coordinates represent two stylized 8-stop loops in Bengaluru; no live transit agency AVL/GTFS-RT feed is connected.

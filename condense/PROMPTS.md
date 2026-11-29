@@ -44,4 +44,4 @@ All core stream ingestion, processing, routing, and audit sinking run on **Zelio
 ## Output Connector — `Bus Alert Audit Sink` (`v1.0`, Output Connector)
 - **Consumer group:** `zuban-kesari_app5_audit`
 - **Inputs:** `zuban-kesari_alerts_enriched`, `zuban-kesari_metrics`
-- **Function:** Appends enriched alert audit records to JSONL (`AUDIT_LOG_PATH`), maintains a 200-entry ring buffer + latest per-route metrics, and serves `GET /health`, `GET /history`, and `GET /summary` on port `8080` (`33/33` hermetic tests passed).
+- **Function:** Writes a session audit log to ephemeral `/tmp/alert_audit.jsonl` (`AUDIT_LOG_PATH`, wiped on restart), keeps a 200-entry in-memory buffer + latest per-route metrics, and logs structured alert summaries to stdout (`33/33` hermetic tests passed; container HTTP probes on port `8080` are internal-only).

@@ -75,7 +75,7 @@
   <text x="760" y="411" fill="#6ee7b7" font-size="11" font-weight="700">zuban-kesari_metrics</text>
   <text x="760" y="428" fill="#94a3b8" font-size="10">Headway CV, bunched pairs, E[W]</text>
 
-  <text x="328" y="472" fill="#94a3b8" font-size="11">Intermediate: positions_clean | headway | bunching_alerts  •  Output Sink: bus-alert-audit-sink (JSONL + /history)</text>
+  <text x="328" y="472" fill="#94a3b8" font-size="11">Intermediate: positions_clean | headway | bunching_alerts  •  Output Sink: bus-alert-audit-sink (session audit log)</text>
   <text x="328" y="494" fill="#64748b" font-size="10">Workspace limit: 5 of 10 max connectors used (1 Input + 3 Transforms + 1 Output)  |  All groups prefixed zuban-kesari_*</text>
 
   <!-- Dispatcher App -->

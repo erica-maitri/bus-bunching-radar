@@ -14,10 +14,11 @@ env/
 dist/
 build/
 
-# Temporary Docker build wheels & local rule notes
+# Temporary Docker build wheels & local-only notes
 wheels/
 wheels_app3/
 important.txt
+docs/TEAMMATE_GUIDE.md
 
 # IDE / OS
 .vscode/

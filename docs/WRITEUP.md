@@ -18,7 +18,7 @@ All core stream ingestion, cleaning, stateful headway calculation, enrichment, r
 1. **`bus-clean-and-map` (`v1.1`):** Consumes `zuban-kesari_gps_raw`, drops out-of-bounds/invalid pings, deduplicates per-bus `seq`, maps `(lat, lon)` to the nearest stop and `next_stop_id` on the 8-stop `R1`/`R2` corridors, and writes to `zuban-kesari_positions_clean`.
 2. **`bus-headway-detector` (`v1.3`):** Consumes `zuban-kesari_positions_clean`, maintains in-memory per-route stop arrival state and `route_pos_pct * LOOP_LENGTH_M / 100` loop positions, computes `actual_hw_sec`, `hw_ratio`, and `gap_ahead_sec`, writes every update to `zuban-kesari_headway`, and emits cooldown-gated (`90s`) alerts to `zuban-kesari_bunching_alerts` when `hw_ratio < 0.40` or `gap_ahead_sec > 480s`.
 3. **`bus-enrich-score-route` (`v1.0`):** Consumes `zuban-kesari_bunching_alerts`, `headway`, `positions_clean`, `load_raw`, and `traffic_events`; joins live load and active traffic delays; computes severity (`WARN`/`HIGH`/`CRITICAL`), heuristic `hold_sec`, and Osuna-Newell `est_wait_reduction_pct`; and routes outputs (throttled to `2s` per route for ETA/metrics) to `zuban-kesari_alerts_enriched`, `zuban-kesari_eta_display`, and `zuban-kesari_metrics` without writing back to `bunching_alerts`.
-4. **`bus-alert-audit-sink` (`v1.0`, Output Connector):** Consumes `zuban-kesari_alerts_enriched` and `zuban-kesari_metrics` (`zuban-kesari_app5_audit`), persists structured JSONL alert audit records, maintains a 200-alert ring buffer + latest KPI summary, and exposes `GET /health`, `/history`, and `/summary`.
+4. **`bus-alert-audit-sink` (`v1.0`, Output Connector):** Consumes `zuban-kesari_alerts_enriched` and `zuban-kesari_metrics` (`zuban-kesari_app5_audit`), writes a session audit log (`/tmp/alert_audit.jsonl`), keeps a 200-alert in-memory ring buffer, and logs structured alert summaries to Condense `Logs` (its port `8080` probe endpoints are internal to the container and not publicly exposed).
 
 ## 4. Tech Stack
 - **Streaming Platform:** Zeliot Condense (Applications + Vapr AI + Managed Apache Kafka with `SASL_PLAINTEXT` / `SCRAM-SHA-512`)
@@ -36,7 +36,7 @@ All core stream ingestion, cleaning, stateful headway calculation, enrichment, r
 - **In-memory state resets on restart:** All per-route state (last `seq`, stop arrivals, load cache, headway history) lives in container memory and resets if a Condense pod restarts.
 - **Wait-time modeling assumptions (modeled, not measured):** `est_wait_reduction_pct` (Osuna-Newell) and the 10-minute Digital-Twin counterfactual curves are **modeled estimates** assuming random (Poisson) passenger arrivals and idealized post-hold equalization (`CV -> 0`), not real-world field measurements.
 - **Heuristic hold & synthetic physics:** Condense App 3 uses a bounded heuristic (`clamp(0.5 * (H0 - H_actual), 60, 240)`); telemetry is synthetic with linear stop-to-stop interpolation rather than real road-network routing or GTFS-RT feeds.
-- **No persistence:** Historical alerts and KPIs are streamed in memory without a long-term time-series database.
+- **No durable storage:** `bus-alert-audit-sink` writes a session audit log to ephemeral `/tmp/alert_audit.jsonl`, which is wiped if the pod restarts; historical alerts and KPIs are not persisted to an external database.
 
 ## 7. Next Steps
 - Persist Condense App 2/3 state in an external store (e.g., Redis or compacted Kafka state topics) for restart recovery.
