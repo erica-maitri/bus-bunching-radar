@@ -145,9 +145,10 @@ If you pause `bus-telemetry-simulator` on Condense (`Stop`/remove deployment) an
 
 ## 6. Assumptions & Limitations
 
-- **No durable storage / state resets on restart:** Condense Apps 1–3 keep sequence deduplication, stop arrivals, load cache, and headway state in memory, and `bus-alert-audit-sink` writes its session audit log to ephemeral `/tmp/alert_audit.jsonl` (with internal-only container probes not exposed publicly). If a Condense pod restarts, state and `/tmp` logs are wiped and rebuilt from subsequent events.
+- **No durable storage / state resets on restart:** Condense Apps 1–3 keep sequence deduplication, stop arrivals, load cache, and headway state in memory, and `bus-alert-audit-sink` writes its session audit log to ephemeral `/tmp/alert_audit.jsonl`. If a Condense pod restarts, state and `/tmp` logs are wiped and rebuilt from subsequent events; alerts may pause briefly until headway state refills.
 - **Osuna-Newell wait-time assumption (modeled, not field-measured):** `avg_wait_sec = (avg_hw / 2) * (1 + CV^2)`, `est_wait_reduction_pct`, and the 10-minute Digital-Twin counterfactual curve are **modeled analytical estimates** assuming uniform random passenger arrivals on high-frequency (`<= 5 min`) corridors and idealized post-hold equalization (`CV -> 0`), not real-world empirical wait measurements.
-- **Heuristic hold sizing:** `hold_sec` in Condense App 3 (`clamp(0.5 * (H0 - H_actual), 60, 240)`) is a fast real-time heuristic for advisory display.
+- **Heuristic hold sizing:** `hold_sec` in Condense App 3 (`clamp(0.5 * (H0 - H_actual), 60, 240)`) is a fast real-time heuristic for advisory display, not tuned or validated against real operations. A human dispatcher decides.
+- **Scale and inputs:** Tested with 8 simulated buses on 2 routes (single instance each); passenger load and traffic delays are synthetic. Behavior at city scale (hundreds of buses, partitioning, throughput) is not tested.
 - **Synthetic corridor:** Coordinates represent two stylized 8-stop loops in Bengaluru; no live transit agency AVL/GTFS-RT feed is connected.
 
 See [docs/WRITEUP.md](docs/WRITEUP.md), [docs/PLAN.md](docs/PLAN.md), [DECLARATIONS.md](DECLARATIONS.md), and [AI_USAGE.md](AI_USAGE.md).
