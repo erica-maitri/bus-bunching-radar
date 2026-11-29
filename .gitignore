@@ -19,6 +19,7 @@ wheels/
 wheels_app3/
 important.txt
 docs/TEAMMATE_GUIDE.md
+docs/DEMO_SCRIPT.md
 
 # IDE / OS
 .vscode/
